@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Viaje">
+<title>Checklist de Viaje</title>
+<style>
+  :root {
+    --bg: #F7F6F3;
+    --surface: #FFFFFF;
+    --border: #E5E3DC;
+    --border-strong: #C8C5BC;
+    --text: #1A1916;
+    --text-muted: #7A7870;
+    --text-faint: #B0AEA8;
+    --accent: #1D6B4E;
+    --accent-light: #E8F5EF;
+    --accent-text: #0F4A35;
+    --danger: #C0392B;
+    --danger-light: #FDEEEC;
+    --warning: #B7680A;
+    --warning-light: #FEF6E6;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --radius-xs: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* TRIP SCREEN */
+  .trip-header { background: var(--surface); padding: 20px 20px 0; border-bottom: 1px solid var(--border); }
+  .trip-header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); margin-bottom: 4px; }
+  .trip-header p { font-size: 13px; color: var(--text-muted); margin-bottom: 16px; }
+  .trip-body { padding: 20px; flex: 1; overflow-y: auto; }
+  .field-group { margin-bottom: 20px; }
+  .field-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 6px; display: block; }
+  .field-input { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: 16px; color: var(--text); -webkit-appearance: none; }
+  .field-input:focus { outline: none; border-color: var(--accent); }
+  .dates-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .duration-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-light); color: var(--accent-text); font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 20px; margin-top: 8px; }
+  .duration-pill span { font-size: 15px; font-weight: 700; }
+
+  .groups-section { margin-top: 4px; }
+  .groups-section h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 12px; }
+  .group-cards { display: flex; flex-direction: column; gap: 8px; }
+  .group-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: border-color 0.15s; }
+  .group-card:active { border-color: var(--accent); }
+  .group-card-left { display: flex; align-items: center; gap: 12px; }
+  .group-icon { width: 36px; height: 36px; border-radius: var(--radius-xs); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .group-card-info h3 { font-size: 15px; font-weight: 500; color: var(--text); }
+  .group-card-info p { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .group-card-arrow { color: var(--text-faint); font-size: 18px; }
+  .admin-card { border-left: 3px solid var(--accent); }
+
+  .trip-footer { padding: 20px; background: var(--bg); }
+  .btn-primary { width: 100%; padding: 15px; background: var(--accent); color: white; font-size: 16px; font-weight: 600; border: none; border-radius: var(--radius); cursor: pointer; letter-spacing: -0.2px; }
+  .btn-primary:active { opacity: 0.85; }
+
+  /* SECTION SCREEN */
+  .section-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 20px; }
+  .section-nav { display: flex; align-items: center; gap: 12px; padding: 14px 0 12px; }
+  .btn-back { background: none; border: none; font-size: 15px; color: var(--accent); cursor: pointer; padding: 4px 0; display: flex; align-items: center; gap: 4px; font-weight: 500; }
+  .section-title { font-size: 17px; font-weight: 600; flex: 1; }
+  .btn-reset { background: none; border: none; font-size: 13px; color: var(--danger); cursor: pointer; padding: 4px 8px; }
+
+  .trip-banner { background: var(--accent-light); padding: 10px 20px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #C5E3D5; }
+  .trip-banner-item { display: flex; flex-direction: column; }
+  .trip-banner-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); }
+  .trip-banner-val { font-size: 14px; font-weight: 600; color: var(--accent-text); }
+  .trip-banner-sep { width: 1px; background: #B0D5C3; height: 28px; }
+  .days-badge { background: var(--accent); color: white; font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 20px; white-space: nowrap; }
+
+  .section-body { flex: 1; overflow-y: auto; padding: 16px 20px 100px; }
+
+  /* SUBGROUPS */
+  .subgroup { margin-bottom: 20px; }
+  .subgroup-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .subgroup-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
+  .btn-del-subgroup { background: none; border: none; font-size: 13px; color: var(--text-faint); cursor: pointer; padding: 2px 6px; }
+  .btn-del-subgroup:active { color: var(--danger); }
+
+  /* ITEMS */
+  .item-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .item-row:last-of-type { border-bottom: none; }
+  .item-check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; transition: all 0.15s; }
+  .item-check.checked { background: var(--accent); border-color: var(--accent); }
+  .item-check.checked::after { content: ''; width: 6px; height: 10px; border: 2px solid white; border-top: none; border-left: none; transform: rotate(45deg) translate(-1px, -1px); display: block; }
+  .item-label { flex: 1; font-size: 15px; color: var(--text); line-height: 1.3; }
+  .item-label.done { color: var(--text-faint); text-decoration: line-through; }
+  .btn-del-item { background: none; border: none; color: var(--text-faint); font-size: 18px; cursor: pointer; padding: 4px; flex-shrink: 0; }
+
+  /* ADD ITEM / ADD SUBGROUP INPUTS */
+  .add-item-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+  .add-item-input { flex: 1; font-size: 15px; color: var(--text); border: none; background: transparent; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .add-item-input::placeholder { color: var(--text-faint); }
+  .add-item-input:focus { outline: none; border-bottom-color: var(--accent); }
+  .btn-add-inline { background: none; border: none; color: var(--accent); font-size: 22px; cursor: pointer; padding: 0 2px; line-height: 1; }
+
+  .add-subgroup-area { margin-top: 16px; }
+  .btn-add-subgroup { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 14px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); color: var(--text-muted); font-size: 14px; cursor: pointer; }
+  .btn-add-subgroup:active { border-color: var(--accent); color: var(--accent); }
+
+  .new-subgroup-row { display: flex; gap: 8px; margin-top: 8px; }
+  .new-subgroup-input { flex: 1; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--radius-sm); font-size: 15px; color: var(--text); background: var(--surface); }
+  .new-subgroup-input:focus { outline: none; }
+  .btn-confirm { padding: 10px 14px; background: var(--accent); color: white; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  /* PROGRESS BAR */
+  .section-footer { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 12px 20px 20px; }
+  .progress-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .progress-text { font-size: 12px; color: var(--text-muted); }
+  .progress-pct { font-size: 12px; font-weight: 600; color: var(--accent); }
+  .progress-track { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.3s; }
+
+  /* RESET MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; display: none; align-items: flex-end; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 20px 36px; width: 100%; }
+  .modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .modal p { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+  .modal-btns { display: flex; flex-direction: column; gap: 10px; }
+  .btn-danger { padding: 14px; background: var(--danger-light); color: var(--danger); font-size: 15px; font-weight: 600; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+  .btn-cancel { padding: 14px; background: var(--border); color: var(--text-muted); font-size: 15px; font-weight: 500; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- SCREEN 1: TRIP INFO -->
+<div class="screen active" id="screen-trip">
+  <div class="trip-header">
+    <h1>✈️ Nuevo viaje</h1>
+    <p>Rellena los datos del viaje para empezar</p>
+  </div>
+  <div class="trip-body">
+    <div class="field-group">
+      <label class="field-label">Destino</label>
+      <input class="field-input" id="f-destino" type="text" placeholder="p.ej. Detroit, Michigan" value="">
+    </div>
+    <div class="field-group">
+      <label class="field-label">Cliente</label>
+      <input class="field-input" id="f-cliente" type="text" placeholder="p.ej. Ford, GM…" value="">
+    </div>
+    <div class="field-group dates-row">
+      <div>
+        <label class="field-label">Día de salida</label>
+        <input class="field-input" id="f-ida" type="date">
+      </div>
+      <div>
+        <label class="field-label">Día de vuelta</label>
+        <input class="field-input" id="f-vuelta" type="date">
+      </div>
+    </div>
+    <div id="duration-display" style="display:none">
+      <div class="duration-pill">
+        <span id="dur-days">—</span> días fuera
+      </div>
+    </div>
+
+    <div class="groups-section" style="margin-top:28px">
+      <h2>Secciones del viaje</h2>
+      <div class="group-cards">
+        <div class="group-card admin-card" onclick="openSection('admin')">
+          <div class="group-card-left">
+            <div class="group-icon" style="background:#E8F5EF">📋</div>
+            <div class="group-card-info">
+              <h3>Gestión administrativa</h3>
+              <p id="admin-progress-label">Pendiente de revisar</p>
+            </div>
+          </div>
+          <div class="group-card-arrow">›</div>
+        </div>
+        <div class="group-card" onclick="openSection('facturada')">
+          <div class="group-card-left">
+            <div class="group-icon" style="background:#EEF2FB">🧳</div>
+            <div class="group-card-info">
+              <h3>Maleta facturada</h3>
+              <p id="facturada-progress-label">Sin items</p>
+            </div>
+          </div>
+          <div class="group-card-arrow">›</div>
+        </div>
+        <div class="group-card" onclick="openSection('mano')">
+          <div class="group-card-left">
+            <div class="group-icon" style="background:#FEF6E6">💼</div>
+            <div class="group-card-info">
+              <h3>Maleta de mano</h3>
+              <p id="mano-progress-label">Sin items</p>
+            </div>
+          </div>
+          <div class="group-card-arrow">›</div>
+        </div>
+        <div class="group-card" onclick="openSection('mochila')">
+          <div class="group-card-left">
+            <div class="group-icon" style="background:#F5EEF8">🎒</div>
+            <div class="group-card-info">
+              <h3>Mochila</h3>
+              <p id="mochila-progress-label">Sin items</p>
+            </div>
+          </div>
+          <div class="group-card-arrow">›</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 2: SECTION DETAIL -->
+<div class="screen" id="screen-section">
+  <div class="section-header">
+    <div class="section-nav">
+      <button class="btn-back" onclick="goBack()">‹ Inicio</button>
+      <div class="section-title" id="sec-title"></div>
+      <button class="btn-reset" onclick="openResetModal()">Limpiar</button>
+    </div>
+  </div>
+  <div class="trip-banner" id="trip-banner">
+    <div class="trip-banner-item">
+      <span class="trip-banner-label">Destino</span>
+      <span class="trip-banner-val" id="banner-destino">—</span>
+    </div>
+    <div class="trip-banner-sep"></div>
+    <div class="trip-banner-item">
+      <span class="trip-banner-label">Cliente</span>
+      <span class="trip-banner-val" id="banner-cliente">—</span>
+    </div>
+    <div class="trip-banner-sep"></div>
+    <div class="days-badge" id="banner-days">— días</div>
+  </div>
+  <div class="section-body" id="section-body"></div>
+  <div class="section-footer">
+    <div class="progress-info">
+      <span class="progress-text" id="prog-text">0 de 0 completados</span>
+      <span class="progress-pct" id="prog-pct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-overlay" id="reset-modal" onclick="closeResetModal(event)">
+  <div class="modal">
+    <h3>Limpiar sección</h3>
+    <p>Esto desmarcará todos los items completados pero mantendrá tus grupos y listas. Ideal para preparar el próximo viaje.</p>
+    <div class="modal-btns">
+      <button class="btn-danger" onclick="confirmReset()">Desmarcar todo</button>
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'travel_v3';
+
+const SECTION_META = {
+  admin:      { title: 'Gestión administrativa', icon: '📋', hasSubgroups: false },
+  facturada:  { title: 'Maleta facturada',        icon: '🧳', hasSubgroups: true  },
+  mano:       { title: 'Maleta de mano',           icon: '💼', hasSubgroups: true  },
+  mochila:    { title: 'Mochila',                  icon: '🎒', hasSubgroups: true  }
+};
+
+const DEFAULTS = {
+  admin: {
+    subgroups: [
+      { id: 'doc', name: 'Documentación personal', items: [
+        {id:'a1', label:'Pasaporte en vigor (>6 meses)', done:false},
+        {id:'a2', label:'ESTA o visado vigente', done:false},
+        {id:'a3', label:'Fotocopias del pasaporte', done:false},
+      ]},
+      { id: 'viaje', name: 'Vuelos y alojamiento', items: [
+        {id:'a4', label:'Vuelo de ida confirmado y guardado offline', done:false},
+        {id:'a5', label:'Vuelo de vuelta confirmado y guardado offline', done:false},
+        {id:'a6', label:'Hotel o apartamento reservado', done:false},
+        {id:'a7', label:'Coche de alquiler reservado', done:false},
+        {id:'a8', label:'Dirección del alojamiento anotada', done:false},
+      ]},
+      { id: 'trabajo', name: 'Accesos y planta', items: [
+        {id:'a9', label:'Pase de acceso a fábrica tramitado', done:false},
+        {id:'a10', label:'Contacto local en planta confirmado', done:false},
+        {id:'a11', label:'Carta de la empresa / carta de invitación', done:false},
+        {id:'a12', label:'Seguro médico internacional gestionado', done:false},
+      ]},
+      { id: 'banco', name: 'Bancos y pagos', items: [
+        {id:'a13', label:'Notificar al banco uso en EEUU', done:false},
+        {id:'a14', label:'Tarjeta sin comisiones internacionales lista', done:false},
+        {id:'a15', label:'Efectivo en USD disponible', done:false},
+        {id:'a16', label:'Dietas y allowances acordadas con RRHH', done:false},
+      ]},
+      { id: 'tel', name: 'Conectividad', items: [
+        {id:'a17', label:'SIM o eSIM americana contratada', done:false},
+        {id:'a18', label:'VPN de empresa configurada', done:false},
+      ]}
+    ]
+  },
+  facturada: {
+    subgroups: [
+      { id: 'ropa', name: 'Ropa', items: [
+        {id:'f1', label:'Camisetas', done:false},
+        {id:'f2', label:'Pantalones', done:false},
+        {id:'f3', label:'Ropa de trabajo / formal', done:false},
+        {id:'f4', label:'Calcetines', done:false},
+        {id:'f5', label:'Ropa interior', done:false},
+        {id:'f6', label:'Zapatos de trabajo', done:false},
+        {id:'f7', label:'Zapatos casual / zapatillas', done:false},
+        {id:'f8', label:'Jersey o sudadera', done:false},
+        {id:'f9', label:'Chaqueta o abrigo', done:false},
+        {id:'f10', label:'Pijama', done:false},
+        {id:'f11', label:'Ropa de deporte', done:false},
+      ]},
+      { id: 'aseo', name: 'Aseo y farmacia', items: [
+        {id:'f12', label:'Neceser', done:false},
+        {id:'f13', label:'Champú y acondicionador', done:false},
+        {id:'f14', label:'Gel de baño', done:false},
+        {id:'f15', label:'Desodorante', done:false},
+        {id:'f16', label:'Pasta de dientes', done:false},
+        {id:'f17', label:'Maquinilla o afeitadora eléctrica', done:false},
+        {id:'f18', label:'Medicación habitual (stock completo)', done:false},
+        {id:'f19', label:'Botiquín básico (analgésicos, tiritas)', done:false},
+      ]},
+      { id: 'epis', name: 'EPIs', items: [
+        {id:'f20', label:'Calzado de seguridad', done:false},
+        {id:'f21', label:'Casco de seguridad', done:false},
+        {id:'f22', label:'Chaleco de alta visibilidad', done:false},
+        {id:'f23', label:'Gafas de seguridad', done:false},
+        {id:'f24', label:'Guantes de protección', done:false},
+        {id:'f25', label:'Tapones para los oídos', done:false},
+      ]}
+    ]
+  },
+  mano: {
+    subgroups: [
+      { id: 'vuelo', name: 'Para el vuelo', items: [
+        {id:'m1', label:'Documentación (pasaporte, ESTA)', done:false},
+        {id:'m2', label:'Auriculares', done:false},
+        {id:'m3', label:'Almohada de viaje', done:false},
+        {id:'m4', label:'Antifaz y tapones de oído', done:false},
+        {id:'m5', label:'Snacks para el vuelo', done:false},
+        {id:'m6', label:'Botella de agua vacía', done:false},
+        {id:'m7', label:'Medicación de bolso (si aplica)', done:false},
+      ]},
+      { id: 'maleta-mano-ropa', name: 'Ropa de recambio', items: [
+        {id:'m8', label:'Muda de ropa interior', done:false},
+        {id:'m9', label:'Camiseta de recambio', done:false},
+      ]}
+    ]
+  },
+  mochila: {
+    subgroups: [
+      { id: 'electronica', name: 'Electrónica y cargadores', items: [
+        {id:'b1', label:'Portátil', done:false},
+        {id:'b2', label:'Cargador del portátil', done:false},
+        {id:'b3', label:'Ratón inalámbrico', done:false},
+        {id:'b4', label:'Cargador del móvil + cable', done:false},
+        {id:'b5', label:'Power bank', done:false},
+        {id:'b6', label:'Adaptador de enchufes tipo A (EEUU)', done:false},
+        {id:'b7', label:'Hub USB / regleta', done:false},
+        {id:'b8', label:'Disco duro externo o USB', done:false},
+        {id:'b9', label:'Auriculares', done:false},
+      ]},
+      { id: 'trabajo-mochila', name: 'Material de trabajo', items: [
+        {id:'b10', label:'Cuaderno y bolígrafo', done:false},
+        {id:'b11', label:'Tarjetas de visita', done:false},
+      ]}
+    ]
+  }
+};
+
+let state = { trip: { destino:'', cliente:'', ida:'', vuelta:'' }, sections: {} };
+let currentSection = null;
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(KEY);
+    if (s) state = JSON.parse(s);
+    else initDefaults();
+  } catch(e) { initDefaults(); }
+}
+
+function initDefaults() {
+  state.sections = JSON.parse(JSON.stringify(DEFAULTS));
+  saveState();
+}
+
+function saveState() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function calcDays() {
+  const ida = state.trip.ida, vuelta = state.trip.vuelta;
+  if (!ida || !vuelta) return null;
+  const d1 = new Date(ida), d2 = new Date(vuelta);
+  const diff = Math.round((d2 - d1) / 86400000);
+  return diff > 0 ? diff : null;
+}
+
+function updateTripUI() {
+  const days = calcDays();
+  const dd = document.getElementById('duration-display');
+  if (days) {
+    dd.style.display = 'block';
+    document.getElementById('dur-days').textContent = days;
+  } else {
+    dd.style.display = 'none';
+  }
+  updateGroupLabels();
+}
+
+function getProgress(sectionId) {
+  const sec = state.sections[sectionId];
+  if (!sec) return { done: 0, total: 0 };
+  let done = 0, total = 0;
+  sec.subgroups.forEach(sg => { sg.items.forEach(it => { total++; if(it.done) done++; }); });
+  return { done, total };
+}
+
+function updateGroupLabels() {
+  ['admin','facturada','mano','mochila'].forEach(id => {
+    const p = getProgress(id);
+    const el = document.getElementById(id + '-progress-label');
+    if (!el) return;
+    if (p.total === 0) { el.textContent = 'Sin items'; return; }
+    if (p.done === p.total) { el.textContent = '✓ Todo listo'; el.style.color = '#1D6B4E'; return; }
+    el.textContent = `${p.done} de ${p.total} listos`;
+    el.style.color = '';
+  });
+}
+
+function openSection(sectionId) {
+  currentSection = sectionId;
+  const meta = SECTION_META[sectionId];
+  document.getElementById('sec-title').textContent = meta.icon + ' ' + meta.title;
+
+  // Banner
+  document.getElementById('banner-destino').textContent = state.trip.destino || '—';
+  document.getElementById('banner-cliente').textContent = state.trip.cliente || '—';
+  const days = calcDays();
+  document.getElementById('banner-days').textContent = days ? days + ' días' : '— días';
+
+  renderSectionBody();
+  document.getElementById('screen-trip').classList.remove('active');
+  document.getElementById('screen-section').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function renderSectionBody() {
+  const sec = state.sections[currentSection];
+  const meta = SECTION_META[currentSection];
+  const body = document.getElementById('section-body');
+  const hasSubgroups = meta.hasSubgroups;
+  let html = '';
+
+  sec.subgroups.forEach((sg, sgIdx) => {
+    html += `<div class="subgroup" id="sg-${sgIdx}">`;
+    html += `<div class="subgroup-header">
+      <span class="subgroup-title">${sg.name}</span>
+      <button class="btn-del-subgroup" onclick="deleteSubgroup(${sgIdx})" title="Eliminar subgrupo">✕ Eliminar subgrupo</button>
+    </div>`;
+    sg.items.forEach((item, iIdx) => {
+      html += `<div class="item-row" id="item-${sgIdx}-${iIdx}">
+        <div class="item-check${item.done ? ' checked' : ''}" onclick="toggleItem(${sgIdx},${iIdx})"></div>
+        <span class="item-label${item.done ? ' done' : ''}">${item.label}</span>
+        <button class="btn-del-item" onclick="deleteItem(${sgIdx},${iIdx})" aria-label="Eliminar">✕</button>
+      </div>`;
+    });
+    html += `<div class="add-item-row">
+      <input class="add-item-input" id="add-inp-${sgIdx}" placeholder="Añadir elemento…" onkeydown="if(event.key==='Enter')addItem(${sgIdx})">
+      <button class="btn-add-inline" onclick="addItem(${sgIdx})" aria-label="Añadir">+</button>
+    </div>`;
+    html += '</div>';
+  });
+
+  if (hasSubgroups) {
+    html += `<div class="add-subgroup-area">
+      <button class="btn-add-subgroup" onclick="showAddSubgroup()">+ Añadir subgrupo</button>
+      <div id="new-sg-row" style="display:none" class="new-subgroup-row">
+        <input class="new-subgroup-input" id="new-sg-input" placeholder="Nombre del subgrupo…" onkeydown="if(event.key==='Enter')confirmAddSubgroup()">
+        <button class="btn-confirm" onclick="confirmAddSubgroup()">OK</button>
+      </div>
+    </div>`;
+  }
+
+  body.innerHTML = html;
+  updateProgress();
+}
+
+function toggleItem(sgIdx, iIdx) {
+  state.sections[currentSection].subgroups[sgIdx].items[iIdx].done ^= true;
+  saveState();
+  renderSectionBody();
+  updateGroupLabels();
+}
+
+function deleteItem(sgIdx, iIdx) {
+  state.sections[currentSection].subgroups[sgIdx].items.splice(iIdx, 1);
+  saveState();
+  renderSectionBody();
+  updateGroupLabels();
+}
+
+function addItem(sgIdx) {
+  const inp = document.getElementById('add-inp-' + sgIdx);
+  const label = inp.value.trim();
+  if (!label) return;
+  const id = 'i' + Date.now();
+  state.sections[currentSection].subgroups[sgIdx].items.push({ id, label, done: false });
+  saveState();
+  renderSectionBody();
+  updateGroupLabels();
+  setTimeout(() => {
+    const el = document.getElementById('add-inp-' + sgIdx);
+    if (el) el.focus();
+  }, 50);
+}
+
+function deleteSubgroup(sgIdx) {
+  if (!confirm('¿Eliminar este subgrupo y todos sus items?')) return;
+  state.sections[currentSection].subgroups.splice(sgIdx, 1);
+  saveState();
+  renderSectionBody();
+  updateGroupLabels();
+}
+
+function showAddSubgroup() {
+  const row = document.getElementById('new-sg-row');
+  row.style.display = 'flex';
+  document.getElementById('new-sg-input').focus();
+}
+
+function confirmAddSubgroup() {
+  const inp = document.getElementById('new-sg-input');
+  const name = inp.value.trim();
+  if (!name) return;
+  state.sections[currentSection].subgroups.push({ id: 'sg' + Date.now(), name, items: [] });
+  saveState();
+  renderSectionBody();
+  updateGroupLabels();
+}
+
+function updateProgress() {
+  const p = getProgress(currentSection);
+  const pct = p.total > 0 ? Math.round(p.done / p.total * 100) : 0;
+  document.getElementById('prog-text').textContent = `${p.done} de ${p.total} completados`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+}
+
+function goBack() {
+  document.getElementById('screen-section').classList.remove('active');
+  document.getElementById('screen-trip').classList.add('active');
+  updateGroupLabels();
+}
+
+function openResetModal() { document.getElementById('reset-modal').classList.add('open'); }
+function closeResetModal(e) { if (e.target === document.getElementById('reset-modal')) closeModal(); }
+function closeModal() { document.getElementById('reset-modal').classList.remove('open'); }
+
+function confirmReset() {
+  state.sections[currentSection].subgroups.forEach(sg => {
+    sg.items.forEach(it => { it.done = false; });
+  });
+  saveState();
+  closeModal();
+  renderSectionBody();
+  updateGroupLabels();
+}
+
+// TRIP FORM LISTENERS
+function initTripFields() {
+  ['destino','cliente'].forEach(f => {
+    const el = document.getElementById('f-' + f);
+    el.value = state.trip[f] || '';
+    el.addEventListener('input', () => {
+      state.trip[f] = el.value;
+      saveState();
+      updateTripUI();
+    });
+  });
+  ['ida','vuelta'].forEach(f => {
+    const el = document.getElementById('f-' + f);
+    el.value = state.trip[f] || '';
+    el.addEventListener('change', () => {
+      state.trip[f] = el.value;
+      saveState();
+      updateTripUI();
+    });
+  });
+}
+
+loadState();
+initTripFields();
+updateTripUI();
+updateGroupLabels();
+</script>
+</body>
+</html>
